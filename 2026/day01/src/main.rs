@@ -1,59 +1,32 @@
 use std::env;
 use std::fs;
 use std::collections::HashMap;
+use std::error::Error;
 
-fn main() {
+fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
-    if args.len() >= 2 {
-        let part = match args[1].parse::<i32>() {
-            Ok(num) => num,
-            Err(e) => {
-                eprintln!("ERROR: Invalid part argument {:?} -> reason: {:?}", args[1], e);
-                return;
-            }
-        };
+    
+    let  [_, part_arg, file_arg] = args.as_slice() else {
+        return Err("Usage: program <1|2> <file_path>".into());
+    };
 
-        let Ok(file) = args[2].parse::<String>() else {
-            eprintln!("ERROR: Invalid file path argument {:?}", args[2]);
-            return;
-        };
+    let part: u8 = part_arg
+            .parse()
+            .map_err(|_| format!("Invalid part argument: '{part_arg}'"))?;
 
-        if part == 1 {
-            pt1(file);
-        } else if part == 2 {
-            pt2(file);
-        } else {
-            eprintln!("ERROR: Invalid part argument {}", part);
-        }
-    }
+    let descending = match part {
+        1 => true,
+        2 => false,
+        _ => return Err(format!("Part must be 1 or 2, got {part}").into()),
+    };
+
+    let contents = fs::read_to_string(file_arg)?;
+    println!("Answer: {}", process_ids(&contents, descending));
+
+    Ok(())
 }
 
-fn read_file_contents(file: String) -> Option<String> {
-    match fs::read_to_string(file) {
-        Ok(content) => Some(content),
-        Err(_) => None,
-    }
-}
-
-fn pt1(file: String) {
-   let contents: Option<String> = read_file_contents(file);
-
-   if let Some(content) = contents {
-        println!("{:?}", content);
-        println!("Answer: {:?}",process_ids(content,true));
-   }
-}
-
-fn pt2(file: String) {
-   let contents: Option<String> = read_file_contents(file);
-
-   if let Some(content) = contents {
-        println!("{:?}", content);
-        println!("Answer: {:?}",process_ids(content,false));
-   }
-}
-
-fn process_ids(ids: String, rev: bool) -> i64 {
+fn process_ids(ids: &str, rev: bool) -> i64 {
     let mut counts = HashMap::new();
 
     for id in ids.lines().filter_map(|line| line.trim().parse::<i64>().ok()) {
