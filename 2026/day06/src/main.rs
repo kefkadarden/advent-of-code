@@ -84,11 +84,10 @@ fn compile_graph(content: &str) -> HashMap<&str, Vec<&str>> {
     // 8-3
     for line in content.lines() {
         if let Some((key,values)) = line.split_once("-") {
-            let vec: Vec<&str> = values.split(",").collect();
-            for node in &vec {
-                graph.entry(node).or_default().extend([key]);
+            for node in values.split(","){
+                graph.entry(key).or_default().push(node);
+                graph.entry(node).or_default().push(key);
             }
-            graph.entry(key).or_default().extend(vec);
         }
     }
 
